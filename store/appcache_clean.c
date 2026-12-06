@@ -303,6 +303,19 @@ static int wipe_store_origin_db(const char *db_path, appcache_log_fn log)
             while (sqlite3_step(cst) == SQLITE_ROW) {
                 sqlite3_int64 cid = sqlite3_column_int64(cst, 0);
                 caches++;
+                /* Drop the resource blobs for this cache (data table,
+                 * then resource rows) before the index rows. */
+                snprintf(sql, sizeof(sql),
+                         "DELETE FROM CacheResourceData WHERE id IN "
+                         "(SELECT data FROM CacheResources WHERE id IN "
+                         "(SELECT resource FROM CacheEntries WHERE cache=%lld))",
+                         (long long)cid);
+                exec_sql(db, sql);
+                snprintf(sql, sizeof(sql),
+                         "DELETE FROM CacheResources WHERE id IN "
+                         "(SELECT resource FROM CacheEntries WHERE cache=%lld)",
+                         (long long)cid);
+                exec_sql(db, sql);
                 snprintf(sql, sizeof(sql),
                          "DELETE FROM CacheEntries WHERE cache=%lld",
                          (long long)cid);
@@ -319,8 +332,6 @@ static int wipe_store_origin_db(const char *db_path, appcache_log_fn log)
                          "DELETE FROM FallbackURLs WHERE cache=%lld",
                          (long long)cid);
                 exec_sql(db, sql);
-                /* Drop resource blobs tied to this cache via CacheEntries
-                 * is already done; leftover CacheResources are harmless. */
                 snprintf(sql, sizeof(sql),
                          "DELETE FROM Caches WHERE id=%lld", (long long)cid);
                 exec_sql(db, sql);
