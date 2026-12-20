@@ -1,0 +1,26 @@
+name: SDK environment check
+
+on:
+  push:
+    branches: [red-inferno-build]
+    paths:
+      - .github/workflows/sdk-check.yml
+      - Dockerfile.sdk
+      - build_deps.sh
+
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build original SDK environment
+        run: docker build --file Dockerfile.sdk --tag wk-sdk-check .
+      - name: Verify compiler and library
+        run: |
+          docker run --rm wk-sdk-check bash -ec 'clang --version; ld.lld --version; test -x /opt/ps5-payload-sdk/bin/prospero-clang; test -f /opt/ps5-payload-sdk/target/lib/libmicrohttpd.a'
