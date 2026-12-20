@@ -5,7 +5,7 @@
 #define TILE_ID     "NPXS40047"
 
 #ifndef TILE_LABEL
-#define TILE_LABEL  "WK Store"
+#define TILE_LABEL  "Jailbreak"
 #endif
 
 #ifndef TILE_URL
